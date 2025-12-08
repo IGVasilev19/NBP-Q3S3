@@ -1,122 +1,207 @@
-"use client"
+"use client";
 
-import {MaintenanceFull, Mechanic} from "@/types/supabase";
-import {ChangeEvent, FormEvent, useEffect, useState} from "react";
-import {Input} from "@/components/ui/input";
-import {fetchMechanics} from "@/lib/supabase/fetchMechanics";
-import {formatDateToISO} from "@/lib/utils";
-import {updateMaintenance} from "@/lib/supabase/updateMaintenance";
-import {toast} from "react-toastify";
+import { MaintenanceFull, Mechanic } from "@/types/supabase";
+import { ChangeEvent, FormEvent, useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
+import { fetchMechanics } from "@/lib/supabase/fetchMechanics";
+import { formatDateToISO } from "@/lib/utils";
+import { updateMaintenance } from "@/lib/supabase/updateMaintenance";
+import { toast } from "react-toastify";
+import { Button } from "../ui/button";
 
 interface Props {
-    maintenance: MaintenanceFull,
-    onEdited: () => void
+  maintenance: MaintenanceFull;
+  onEdited: () => void;
 }
 
 export default function FullMaintenanceDetails(props: Props) {
-    const [editing, setEditing] = useState(false);
-    const [editedForm, setEditedForm] = useState<MaintenanceFull>(props.maintenance)
-    const [mechanics, setMechanics] = useState<Mechanic[]>([]);
+  const [editing, setEditing] = useState(false);
+  const [editedForm, setEditedForm] = useState<MaintenanceFull>(
+    props.maintenance,
+  );
+  const [mechanics, setMechanics] = useState<Mechanic[]>([]);
 
-    function updateFormValue(e: ChangeEvent<HTMLInputElement> | ChangeEvent<HTMLSelectElement> | ChangeEvent<HTMLTextAreaElement>) {
-        setEditedForm({
-            ...editedForm,
-            [e.target.name]: isNaN(Number(e.target.value)) ? e.target.value : Number(e.target.value)
-        })
-    }
+  function updateFormValue(
+    e:
+      | ChangeEvent<HTMLInputElement>
+      | ChangeEvent<HTMLSelectElement>
+      | ChangeEvent<HTMLTextAreaElement>,
+  ) {
+    setEditedForm({
+      ...editedForm,
+      [e.target.name]: isNaN(Number(e.target.value))
+        ? e.target.value
+        : Number(e.target.value),
+    });
+  }
 
-    function handleFormSubmit(e: FormEvent<HTMLFormElement>) {
-        e.preventDefault()
-        // klote fix omdat te veel velden werden meegestuurd in supabase update
-        updateMaintenance({
-            id: editedForm.id,
-            assigned_to: editedForm.assigned_to,
-            description: editedForm.description,
-            maintenance_type: editedForm.maintenance_type,
-            maintenance_action: editedForm.maintenance_action,
-            planned_date: new Date(editedForm.planned_date),
-            mold_id: editedForm.mold_id
-        }).then(() => {
-            toast("Onderhoudsplan is aangepast.", {type: 'success'})
-            props.onEdited()
-            setEditing(false)
-        }).catch((e) => {
-            toast("Kon onderhoud niet aanpassen.", {type: 'error'})
-            console.error(e)
-        })
-    }
+  function handleFormSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    // klote fix omdat te veel velden werden meegestuurd in supabase update
+    updateMaintenance({
+      id: editedForm.id,
+      assigned_to: editedForm.assigned_to,
+      description: editedForm.description,
+      maintenance_type: editedForm.maintenance_type,
+      maintenance_action: editedForm.maintenance_action,
+      planned_date: new Date(editedForm.planned_date),
+      status: props.maintenance.status as "Planned" | "Busy" | "Finished",
+      resource_id: editedForm.mold_id,
+      finished_date: null,
+    })
+      .then(() => {
+        toast("Onderhoudsplan is aangepast.", { type: "success" });
+        props.onEdited();
+        setEditing(false);
+      })
+      .catch((e) => {
+        toast("Kon onderhoud niet aanpassen.", { type: "error" });
+        console.error(e);
+      });
+  }
 
-    useEffect(() => {
-        fetchMechanics().then(mechanics => setMechanics(mechanics));
-    }, []);
+  useEffect(() => {
+    fetchMechanics().then((mechanics) => setMechanics(mechanics));
+  }, []);
 
-    if (editing) {
-        return (
-            <form onSubmit={handleFormSubmit} className="block w-full h-full z-form">
-                <div className="grid grid-cols-2 gap-4">
-                    <span className="block font-semibold">Matrijs</span>
-                    <span>{props.maintenance.mold_name || props.maintenance.mold_id  }</span>
+  if (editing) {
+    return (
+      <form onSubmit={handleFormSubmit} className="block w-full h-full z-form">
+        <div className="grid grid-cols-2 gap-4">
+          <span className="block font-semibold">Matrijs</span>
+          <span>
+            {props.maintenance.mold_name || props.maintenance.mold_id}
+          </span>
 
-                    <span className="block font-semibold">Gepland voor</span>
-                    <Input onChange={updateFormValue} name="planned_date" type='datetime-local'
-                           value={(formatDateToISO(new Date(editedForm.planned_date)))}/>
+          <span className="block font-semibold">Gepland voor</span>
+          <Input
+            onChange={updateFormValue}
+            name="planned_date"
+            type="datetime-local"
+            value={formatDateToISO(new Date(editedForm.planned_date))}
+          />
 
-                    <span className="block font-semibold">Onderhoudstype</span>
-                    <select onChange={updateFormValue} value={editedForm.maintenance_type}
-                            name="maintenance_type">
-                        <option value="Preventative">Preventief</option>
-                        <option value="Corrective">Correctief</option>
-                    </select>
+          <span className="block font-semibold">Onderhoudstype</span>
+          <select
+            onChange={updateFormValue}
+            value={editedForm.maintenance_type}
+            name="maintenance_type"
+          >
+            <option value="Preventative">Preventief</option>
+            <option value="Corrective">Correctief</option>
+          </select>
 
-                    <span className="block font-semibold">Onderhoudsactie</span>
-                    <select onChange={updateFormValue} value={editedForm.maintenance_action}
-                            name="maintenance_action">
-                        <option value="" disabled>Selecteer een optie</option>
-                        <option value={"Poetsen"}>Poetsen</option>
-                        <option value={"Kalibreren"}>Kalibreren</option>
-                    </select>
+          <span className="block font-semibold">Onderhoudsactie</span>
+          <select
+            onChange={updateFormValue}
+            value={editedForm.maintenance_action}
+            name="maintenance_action"
+          >
+            <option value="" disabled>
+              Selecteer een optie
+            </option>
+            <option value={"Poetsen"}>Poetsen</option>
+            <option value={"Kalibreren"}>Kalibreren</option>
+          </select>
 
-                    <span className="block font-semibold">Toegewezen monteur</span>
-                    <select onChange={updateFormValue} value={editedForm.assigned_to} name="assigned_to">
-                        <option value="" disabled>Selecteer een optie</option>
-                        {mechanics.map(m => (<option key={m.id} value={m.id}>{m.name} ({m.specialization})</option>))}
-                    </select>
+          <span className="block font-semibold">Toegewezen monteur</span>
+          <select
+            onChange={updateFormValue}
+            value={editedForm.assigned_to}
+            name="assigned_to"
+          >
+            <option value="" disabled>
+              Selecteer een optie
+            </option>
+            {mechanics.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name} ({m.specialization})
+              </option>
+            ))}
+          </select>
 
-                    <button onClick={() => setEditing(false)}
-                            className="button !bg-neutral-300 !text-neutral-800">Annuleren
-                    </button>
-                    <button type={"submit"} className="button !bg-green-500">Opslaan</button>
-                </div>
-            </form>
-        )
-    } else {
-        return (
-            <div className="block w-full h-full">
-                <div className="grid grid-cols-2 gap-4">
-                    <span className="block font-semibold">Matrijs</span>
-                    <span>{props.maintenance.mold_name || props.maintenance.mold_id}</span>
+          <button
+            onClick={() => setEditing(false)}
+            className="button !bg-neutral-300 !text-neutral-800"
+          >
+            Annuleren
+          </button>
+          <button type={"submit"} className="button !bg-green-500">
+            Opslaan
+          </button>
+        </div>
+      </form>
+    );
+  } else {
+    return (
+      <div className="block w-full h-full">
+        <div className="grid grid-cols-2 gap-4">
+          <span className="block font-semibold">Matrijs</span>
+          <span>
+            {props.maintenance.mold_name || props.maintenance.mold_id}
+          </span>
 
-                    <span className="block font-semibold">Gepland voor</span>
-                    <span>{new Intl.DateTimeFormat("nl", {
-                        dateStyle: "medium",
-                        timeStyle: "medium"
-                    }).format(props.maintenance.planned_date)}</span>
+          <span className="block font-semibold">Gepland voor</span>
+          <span>
+            {new Intl.DateTimeFormat("nl", {
+              dateStyle: "medium",
+              timeStyle: "medium",
+            }).format(props.maintenance.planned_date)}
+          </span>
 
-                    <span className="block font-semibold">Onderhoudstype</span>
-                    <span>{props.maintenance.maintenance_type}</span>
+          <span className="block font-semibold">Onderhoudstype</span>
+          <span>{props.maintenance.maintenance_type}</span>
 
-                    <span className="block font-semibold">Onderhoudsactie</span>
-                    <span>{props.maintenance.maintenance_action}</span>
+          <span className="block font-semibold">Onderhoudsactie</span>
+          <span>{props.maintenance.maintenance_action}</span>
 
+          <span className="block font-semibold">Toegewezen monteur</span>
+          <span>
+            {props.maintenance.mechanic_name} (
+            {props.maintenance.mechanic_specialization})
+          </span>
 
-                    <span className="block font-semibold">Toegewezen monteur</span>
-                    <span>{props.maintenance.mechanic_name} ({props.maintenance.mechanic_specialization})</span>
-
-                    <span></span>
-                    <button onClick={() => setEditing(true)} className="button">Bewerken</button>
-                </div>
-            </div>
-        )
-    }
-
+          {/* <span></span> */}
+          <div className="col-span-2 flex justify-end items-center gap-3">
+            <button
+              onClick={() => setEditing(true)}
+              className="py-2 w-1/3 bg-neutral-100 text-neutral-900 shadow-sm hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-50 dark:hover:bg-neutral-800/80 rounded-lg transition duration-300"
+            >
+              Bewerken
+            </button>
+            <Button
+              variant={"default"}
+              className="w-1/3 text-md"
+              onClick={() => {
+                updateMaintenance({
+                  id: props.maintenance.id,
+                  assigned_to: props.maintenance.assigned_to,
+                  description: props.maintenance.description,
+                  maintenance_type: props.maintenance.maintenance_type,
+                  maintenance_action: props.maintenance.maintenance_action,
+                  planned_date: new Date(props.maintenance.planned_date),
+                  status: "Finished",
+                  resource_id: props.maintenance.mold_id,
+                  finished_date: new Date(),
+                })
+                  .then(() => {
+                    toast("Onderhoudsplan is aangepast.", { type: "success" });
+                    props.onEdited();
+                    setEditing(false);
+                  })
+                  .catch((e) => {
+                    toast("Kon onderhoud niet aanpassen.", { type: "error" });
+                    console.error(e);
+                  })
+                  .finally(() => {});
+              }}
+            >
+              Finish
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 }
+

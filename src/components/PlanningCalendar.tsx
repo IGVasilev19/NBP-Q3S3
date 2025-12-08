@@ -1,5 +1,4 @@
 "use client";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { addDays } from "date-fns";
 import { getDayName, sameDay } from "@/lib/utils";
@@ -7,7 +6,6 @@ import CreatePlanDialog from "./planning/CreatePlanDialog";
 import { fetchAllMaintenance } from "@/lib/supabase/fetchAllMaintenance";
 import { MaintenanceFull, Mechanic } from "@/types/supabase";
 import WeekDayList from "@/components/planning/WeekDayList";
-import { fetchMechanics } from "@/lib/supabase/fetchMechanics";
 import { fetchMechanic } from "@/lib/supabase/fetchMechanic";
 import { DatePicker } from "./DatePicker";
 
@@ -21,14 +19,6 @@ interface Props {
 }
 
 export default function PlanningCalendar(props: Props) {
-  function addWeek() {
-    setCurrentDate(addDays(currentDate, 7));
-  }
-
-  function removeWeek() {
-    setCurrentDate(addDays(currentDate, -7));
-  }
-
   function getCurrentDateStartingMonday() {
     let date = new Date(Date.now());
     const difference = date.getDay() - 1;
@@ -91,23 +81,6 @@ export default function PlanningCalendar(props: Props) {
         <span className="hidden lg:block mr-3 ">Onderhoudsplanning</span>
         <div className="flex gap-2 text-sm items-center mr-auto">
           <DatePicker setPickedDate={setCurrentDate} />
-          {/* <button */}
-          {/*   className="flex items-center justify-center aspect-square w-8 rounded hover:bg-neutral-100 transition-colors" */}
-          {/*   onClick={removeWeek} */}
-          {/* > */}
-          {/*   <ChevronLeft /> */}
-          {/* </button> */}
-          {/* <span className="block w-24 text-center"> */}
-          {/*   {new Intl.DateTimeFormat("nl", { dateStyle: "medium" }).format( */}
-          {/*     currentDate, */}
-          {/*   )} */}
-          {/* </span> */}
-          {/* <button */}
-          {/*   className="flex items-center justify-center aspect-square w-8 rounded hover:bg-neutral-100 transition-colors" */}
-          {/*   onClick={addWeek} */}
-          {/* > */}
-          {/*   <ChevronRight /> */}
-          {/* </button> */}
         </div>
 
         <CreatePlanDialog
@@ -151,4 +124,3 @@ export default function PlanningCalendar(props: Props) {
     </div>
   );
 }
-
