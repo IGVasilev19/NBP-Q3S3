@@ -3,63 +3,68 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 console.log("Serverless function for new notifications is running.");
 
-// Twilio credentials (replace with your actual credentials)
-const TWILIO_ACCOUNT_SID = "ACe2534cdb2875767dd063e5333276be6a";
-const TWILIO_AUTH_TOKEN = "e9bbdcb455438eb9a0c3c6dca8f075ad";
-const TWILIO_PHONE_NUMBER = "+12316346505"; // Your Twilio phone number
-const TARGET_PHONE_NUMBER = "+31610100232"; // Recipient phone number
+// // Twilio credentials (replace with your actual credentials)
+// const TWILIO_ACCOUNT_SID = "ACe2534cdb2875767dd063e5333276be6a";
+// const TWILIO_AUTH_TOKEN = "e9bbdcb455438eb9a0c3c6dca8f075ad";
+// const TWILIO_PHONE_NUMBER = "+12316346505"; // Your Twilio phone number
+// const TARGET_PHONE_NUMBER = "+31610100232"; // Recipient phone number
+
+
+const CALLMEBOT_API_KEY = "6155356";
+//const TARGET_PHONE_NUMBER = "+31610100232"; // Recipient phone number (WhatsApp)
+const TARGET_PHONE_NUMBER = "+359889197750";
 
 Deno.serve(async (req) => {
-  // log that we received a request
   console.log("Received request:", req);
   if (req.method !== "GET") {
     return new Response("Method not allowed", { status: 405 });
   }
 
   try {
-    // Parse the query string parameters
     const params = new URL(req.url).searchParams;
 
-    // Extract the notification details
     const id = params.get("id");
     const status = params.get("status");
     const message = params.get("message");
     const detected_at = params.get("detected_at");
     
+    if (status !== "stilstand") {
+      console.log(`Status is "${status}", not "stilstand". Skipping WhatsApp notification.`);
+      return new Response(JSON.stringify({ 
+        success: true, 
+        message: "Notification received but status is not 'stilstand', skipping WhatsApp" 
+      }), {
+        headers: { "Content-Type": "application/json" },
+      });
+    }
 
-    // Create the SMS message body
-    const smsMessage = `
-      🚨 New Notification 🚨
-      ID: ${id}
-      Status: ${status}
-      Message: ${message}
-      Detected At: ${detected_at}
-    `;
+    const whatsappMessage = `🚨 Machine Stilstand Alert 🚨
+ID: ${id}
+Status: ${status}
+Message: ${message}
+Detected At: ${detected_at}`;
 
-    // Twilio REST API URL
-    const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`;
+    const phoneEncoded = encodeURIComponent(TARGET_PHONE_NUMBER);
+    const textEncoded = encodeURIComponent(whatsappMessage.trim());
+    const callmebotUrl = `https://api.callmebot.com/whatsapp.php?phone=${phoneEncoded}&text=${textEncoded}&apikey=${CALLMEBOT_API_KEY}`;
 
-    // Make the request to Twilio's API to send an SMS
-    const response = await fetch(twilioUrl, {
-      method: 'POST',
-      headers: {
-        'Authorization': 'Basic ' + btoa(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`),
-        'Content-Type': 'application/x-www-form-urlencoded'
-      },
-      body: new URLSearchParams({
-        To: TARGET_PHONE_NUMBER,
-        From: TWILIO_PHONE_NUMBER,
-        Body: smsMessage.trim(),
-      })
+    const response = await fetch(callmebotUrl, {
+      method: 'GET',
     });
 
     if (!response.ok) {
-      throw new Error(`Twilio API Error: ${response.statusText}`);
+      throw new Error(`CallMeBot API Error: ${response.status} ${response.statusText}`);
     }
 
-    console.log("SMS sent successfully!");
+    const responseText = await response.text();
+    console.log("CallMeBot API Response:", responseText);
+    console.log("WhatsApp message sent successfully!");
 
-    return new Response(JSON.stringify({ success: true }), {
+    return new Response(JSON.stringify({ 
+      success: true, 
+      message: "WhatsApp notification sent successfully",
+      apiResponse: responseText 
+    }), {
       headers: { "Content-Type": "application/json" },
     });
   } catch (error) {
