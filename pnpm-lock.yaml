@@ -126,7 +126,7 @@ importers:
         specifier: 19.0.0-rc-66855b96-20241106
         version: 19.0.0-rc-66855b96-20241106
       react-day-picker:
-        specifier: ^9.11.3
+        specifier: ^9.12.0
         version: 9.12.0(react@19.0.0-rc-66855b96-20241106)
       react-dnd:
         specifier: ^16.0.1
