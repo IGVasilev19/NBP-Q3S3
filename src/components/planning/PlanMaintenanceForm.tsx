@@ -57,7 +57,7 @@ const PlanMaintenanceForm = ({
         });
     } else {
       insertNewMoldMaintenanceMilestone(
-        maintenanceForm.mold_id!,
+        maintenanceForm.resource_id!,
         maintenanceForm.lifespan!,
       )
         .then(() => {
@@ -139,7 +139,7 @@ const PlanMaintenanceForm = ({
           <select
             required
             defaultValue={""}
-            name="mold_id"
+            name="resource_id"
             onChange={updateFormValue}
           >
             <option value="" disabled>

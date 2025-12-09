@@ -46,7 +46,7 @@ export default function FullMaintenanceDetails(props: Props) {
       maintenance_action: editedForm.maintenance_action,
       planned_date: new Date(editedForm.planned_date),
       status: props.maintenance.status as "Planned" | "Busy" | "Finished",
-      resource_id: editedForm.mold_id,
+      resource_id: editedForm.resource_id,
       finished_date: null,
     })
       .then(() => {
@@ -68,9 +68,9 @@ export default function FullMaintenanceDetails(props: Props) {
     return (
       <form onSubmit={handleFormSubmit} className="block w-full h-full z-form">
         <div className="grid grid-cols-2 gap-4">
-          <span className="block font-semibold">Matrijs</span>
+          <span className="block font-semibold">Resource</span>
           <span>
-            {props.maintenance.mold_name || props.maintenance.mold_id}
+            {props.maintenance.resource_name || props.maintenance.resource_id}
           </span>
 
           <span className="block font-semibold">Gepland voor</span>
@@ -136,9 +136,9 @@ export default function FullMaintenanceDetails(props: Props) {
     return (
       <div className="block w-full h-full">
         <div className="grid grid-cols-2 gap-4">
-          <span className="block font-semibold">Matrijs</span>
+          <span className="block font-semibold">Resource</span>
           <span>
-            {props.maintenance.mold_name || props.maintenance.mold_id}
+            {props.maintenance.resource_name || props.maintenance.resource_id}
           </span>
 
           <span className="block font-semibold">Gepland voor</span>
@@ -181,7 +181,7 @@ export default function FullMaintenanceDetails(props: Props) {
                   maintenance_action: props.maintenance.maintenance_action,
                   planned_date: new Date(props.maintenance.planned_date),
                   status: "Finished",
-                  resource_id: props.maintenance.mold_id,
+                  resource_id: props.maintenance.resource_id,
                   finished_date: new Date(),
                 })
                   .then(() => {
@@ -204,4 +204,3 @@ export default function FullMaintenanceDetails(props: Props) {
     );
   }
 }
-

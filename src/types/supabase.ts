@@ -84,8 +84,8 @@ export interface MaintenanceFull {
   mechanic_id: number;
   maintenance_type: "Preventative" | "Corrective";
   description: string;
-  mold_name: string;
-  mold_id: number;
+  resource_name: string;
+  resource_id: number;
   mold_description: string;
   id: number;
   planned_date: Date;
@@ -143,4 +143,3 @@ export interface Notification {
   mold_id?: number;
   machine_id?: number;
 }
-
